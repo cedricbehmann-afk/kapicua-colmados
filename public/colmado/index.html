@@ -86,6 +86,8 @@ a.btn.off{opacity:.4;pointer-events:none}
 .unit{color:var(--soft);font-size:14px}
 .price{font-family:"Lilita One",sans-serif;font-size:26px;white-space:nowrap}
 .old{color:var(--soft);text-decoration:line-through;font-size:15px;margin-left:6px;white-space:nowrap}
+.pline{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:0;min-width:0}
+.pline>*{flex:0 0 auto;max-width:100%}
 .tag{align-self:flex-start;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;background:var(--red);color:#fff}
 .tag.gray{background:var(--line);color:var(--soft)}
 .prod .btn{margin-top:auto}
@@ -688,7 +690,7 @@ function card(p){
   const buy=p.kind==='peso'?`<div class="peso">${S.iceAmts.map(a=>`<button data-addp="${p.id}|${a}" ${can?'':'disabled'}>${rd(a)}</button>`).join('')}</div>`:`<button class="btn small" data-add="${p.id}" ${can?'':'disabled'}>${!p.ok?'No hay':!S.open?'Cerrado':!adult()?'Ve al colmado':'Añadir'}</button>`;
   return `<article class="prod">${ph}${!p.ok?'<span class="tag gray">Agotado</span>':o?`<span class="tag">Oferta · ahorras ${rd(p.p-p.o)}</span>`:''}${p.alc?'<span class="tag age">+18</span>':''}
   <h3>${esc(p.n)}</h3>${p.m?`<span class="brand">${esc(p.m)}</span>`:''}<span class="unit">${esc(p.u)}</span>
-  ${p.kind==='peso'?'<div><span class="price" style="font-size:20px">Pide por pesos</span></div>':`<div><span class="price">${rd(price(p))}</span>${o?`<span class="old">${rd(p.p)}</span>`:''}</div>`}
+  ${p.kind==='peso'?'<div><span class="price" style="font-size:20px">Pide por pesos</span></div>':`<div class="pline"><span class="price">${rd(price(p))}</span>${o?`<span class="old">${rd(p.p)}</span>`:''}</div>`}
   ${buy}</article>`;
 }
 function cartItems(){return Object.keys(cart).filter(k=>cart[k]>0).map(k=>{const [id,amt]=k.split('|');const p=S.products.find(x=>x.id===id);if(!p||(p.alc&&!adult()))return null;const u=amt?+amt:price(p);return{k,p,amt:amt?+amt:0,q:cart[k],u,tot:u*cart[k],label:amt?`${p.n} de ${rd(+amt)}`:`${p.n}${p.m?' '+p.m:''} (${p.u})`}}).filter(Boolean)}
