@@ -139,7 +139,7 @@ async function inventario(env, body) {
 // ---------- Tiendas reales (pilotos) ----------
 // Datos guardados en KV (binding TIENDAS). Solo el dueño, con su PIN, puede leer el fiao/ventas y guardar cambios.
 const REG = {"los-muchachos": {"name": "Colmado Los Muchachos", "barrio": "Bella Vista, Santo Domingo", "h": "4c9c7bb8c8b52fcc47ebc8371c3a4460cb1c4d2773851a5e557becfa0a5f39b4", "wa": "809-530-4923"}, "victoria": {"name": "Colmado Victoria", "barrio": "Bella Vista, Santo Domingo", "h": "1f1e3cc2803b2561ca37cb263ba0cd8abc5e5c82b17b3c4b10b23b9211d175d8", "wa": "809-535-5055"}};
-const PUBLIC_KEYS = ["name","barrio","address","hours","open","delivery","fee","wa","voice","products","iceAmts"];
+const PUBLIC_KEYS = ["name","barrio","address","hours","open","delivery","fee","wa","voice","products","iceAmts","pok"];
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function checkPin(slug,pin){const r=REG[slug];if(!r)return false;return (await sha(`kolmado:${slug}:${String(pin||"")}`))===r.h}
 const slugOf=(s)=>String(s||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,60);
@@ -155,7 +155,21 @@ async function tiendas(request, env, url){
   if(url.pathname==="/api/panel" && request.method==="POST"){
     const body=await request.json().catch(()=>({}));
     const slug=slugOf(body.c);
-    if(!(await checkPin(slug,body.pin))) return json({error:"PIN incorrecto."},401);
+    const ip=request.headers.get("cf-connecting-ip")||"x",lk="lock:"+slug+":"+ip;
+    const fails=+(await env.TIENDAS.get(lk))||0;
+    if(fails>=8) return json({error:"Demasiados intentos. Espera 15 minutos y prueba otra vez."},429);
+    if(!(await checkPin(slug,body.pin))){await env.TIENDAS.put(lk,String(fails+1),{expirationTtl:900});return json({error:"PIN incorrecto."},401)}
+    if(body.pedidos){
+      const ls=await env.TIENDAS.list({prefix:"o:"+slug+":",limit:200});
+      const keys=ls.keys.map(k=>k.name).sort().reverse().slice(0,40);
+      const out=[];for(const k of keys){const v=await env.TIENDAS.get(k,"json");if(v)out.push({...v,k})}
+      return json({ok:true,pedidos:out});
+    }
+    if(body.estado&&typeof body.k==="string"&&body.k.startsWith("o:"+slug+":")){
+      const v=await env.TIENDAS.get(body.k,"json");if(!v)return json({error:"Pedido no encontrado."},404);
+      v.estado=String(body.estado).slice(0,12);await env.TIENDAS.put(body.k,JSON.stringify(v),{expirationTtl:ORDER_TTL});
+      return json({ok:true});
+    }
     if(body.data===undefined){const doc=await env.TIENDAS.get("t:"+slug,"json");return json({ok:true,data:doc})}
     const raw=JSON.stringify(body.data||{});
     if(raw.length>8_000_000) throw new Error("Demasiadas fotos: borra algunas e intenta otra vez.");
@@ -163,8 +177,20 @@ async function tiendas(request, env, url){
     await env.TIENDAS.put("t:"+slug,JSON.stringify(data));
     return json({ok:true});
   }
+  if(url.pathname==="/api/pedido" && request.method==="POST"){
+    const body=await request.json().catch(()=>({}));
+    const slug=slugOf(body.c);
+    if(!REG[slug]) return json({error:"Colmado no encontrado."},404);
+    const str=(v,n)=>String(v==null?"":v).slice(0,n);
+    const items=(Array.isArray(body.items)?body.items:[]).slice(0,40).map(i=>({id:str(i.id,40),n:str(i.n,80),q:Math.max(1,Math.min(999,Math.round(+i.q)||1)),amt:Math.max(0,Math.min(100000,+i.amt||0)),tot:Math.max(0,Math.min(1e6,+i.tot||0))})).filter(i=>i.n);
+    if(!items.length) return json({error:"Pedido vacío."},400);
+    const o={t:new Date().toISOString(),name:str(body.name,60),mode:body.mode==="pick"?"pick":"del",when:str(body.when,40),addr:str(body.addr,160),note:str(body.note,200),total:Math.max(0,Math.min(1e7,+body.total||0)),items,estado:"nuevo"};
+    await env.TIENDAS.put("o:"+slug+":"+Date.now()+Math.random().toString(36).slice(2,6),JSON.stringify(o),{expirationTtl:ORDER_TTL});
+    return json({ok:true});
+  }
   return json({error:"Ruta no encontrada."},404);
 }
+const ORDER_TTL=14*24*3600;
 
 // ---------- Vista previa del link (WhatsApp) y app instalable por colmado ----------
 async function colmadoName(env,slug){if(!REG[slug])return null;let doc=null;try{doc=env.TIENDAS&&await env.TIENDAS.get("t:"+slug,"json")}catch(e){}return{name:(doc&&doc.name)||REG[slug].name,barrio:(doc&&doc.barrio)||REG[slug].barrio}}
@@ -187,7 +213,7 @@ async function pageWithPreview(request,env,url){
 }
 async function manifestFor(env,url){
   const slug=slugOf(url.searchParams.get("c"));const info=slug?await colmadoName(env,slug):null;
-  const m={name:info?info.name:"Kolmado",short_name:info?info.name.replace(/^colmado\s+/i,"").slice(0,12):"Kolmado",start_url:info?"/colmado/?c="+slug+"#panel":"/",scope:"/",display:"standalone",background_color:"#FFF8EC",theme_color:"#CE1126",lang:"es-DO",
+  const m={name:info?info.name:"Kolmado",short_name:info?info.name.replace(/^colmado\s+/i,"").slice(0,12):"Kolmado",start_url:info?"/colmado/?c="+slug+"#panel":"/",scope:"/",display:"standalone",background_color:"#fff8e6",theme_color:"#1747b8",lang:"es-DO",
     icons:[{src:"/icon-192.png",sizes:"192x192",type:"image/png"},{src:"/icon-512.png",sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
   return new Response(JSON.stringify(m),{headers:{"content-type":"application/manifest+json","cache-control":"no-store"}});
 }
@@ -197,7 +223,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/manifest.webmanifest" && url.searchParams.get("c")) return manifestFor(env, url);
     if (url.pathname === "/colmado/" || url.pathname === "/colmado/index.html") return pageWithPreview(request, env, url);
-    if (url.pathname === "/api/tienda" || url.pathname === "/api/panel") {
+    if (url.pathname === "/api/tienda" || url.pathname === "/api/panel" || url.pathname === "/api/pedido") {
       try { return await tiendas(request, env, url); }
       catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 400); }
     }
