@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
-<title>Mi Colmado</title>
+<title>Kolmado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,7 @@ select{width:100%;min-height:56px;border-radius:14px;border:2px solid var(--line
 <body>
 <header class="top">
   <div class="awning" aria-hidden="true"></div>
-  <div class="sign"><small id="zonelbl">Elige tu colmado</small><h1 id="cname">Mi Colmado</h1></div>
+  <div class="sign"><small id="zonelbl">Elige tu colmado</small><h1 id="cname">Kolmado</h1></div>
 </header>
 <main>
   <label for="zone">1. Tu zona</label>
@@ -73,7 +73,7 @@ function fillColm(){
 }
 function pick(){
   const c=list.find(x=>x.slug===$('#colm').value);
-  $('#cname').textContent=c?c.nombre:'Mi Colmado';$('#zonelbl').textContent=c?c.zona:'Elige tu colmado';
+  $('#cname').textContent=c?c.nombre:'Kolmado';$('#zonelbl').textContent=c?c.zona:'Elige tu colmado';
   ['#toshop','#toowner'].forEach(s=>$(s).setAttribute('aria-disabled',!c));
   if(!c)return;
   const base='/colmado/?c='+encodeURIComponent(c.slug);
