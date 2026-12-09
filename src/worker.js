@@ -116,7 +116,8 @@ async function inventario(env, body) {
   const system = "Eres el ayudante de inventario de un colmado dominicano. Cuentas mercancía en fotos de estantes, neveras, cajas y pacas. Respondes SOLO con JSON válido, sin texto extra.";
   const text = [
     "Cuenta las unidades que se ven de cada producto. Si varias fotos muestran el mismo estante, no cuentes dos veces lo mismo.",
-    "Relaciona cada producto con este catálogo (usa su id). Si ves algo que no está en el catálogo, ponlo con id null.",
+    "Relaciona cada producto con este catálogo (usa su id). Los nombres del catálogo pueden ser genéricos: una Coca-Cola, una Pepsi o un Country Club cuentan como «Refresco»; una Presidente como «Cerveza»; cualquier marca de agua como «Agua».",
+    "Lista TODO lo que se ve, aunque no esté en el catálogo (en ese caso id null). Nunca devuelvas una lista vacía si la foto muestra mercancía.",
     "Si no se puede contar bien (tapado, borroso, cajas cerradas), pon seguro:false y estima con prudencia. No inventes productos que no se ven.",
     "Catálogo (id | producto | unidad):",
     ...catalog.map((p) => `${p.id} | ${p.n} | ${p.u}`),
