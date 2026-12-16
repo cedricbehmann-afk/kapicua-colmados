@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es-DO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1747b8">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Kolmado · Su colmado en el celular de sus clientes</title>
+<meta name="description" content="Página con sus productos y precios, pedidos por WhatsApp y un panel que usted maneja hablándole al celular. RD$15,000, pago único.">
+<meta property="og:title" content="Kolmado · Su colmado en el celular de sus clientes">
+<meta property="og:description" content="Pedidos por WhatsApp, fiao, ventas e inventario desde el celular. RD$15,000, pago único.">
+<meta property="og:image" content="https://kolmado.kapicua.company/kolmado-og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff8e6;--ink:#1f1a12;--soft:#6b5d45;--card:#fff;--line:#efe2c2;--sun:#ffc928;--blue:#1747b8;--red:#d62839;--green:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+a{color:inherit}
+.wrap{width:min(980px,calc(100% - 40px));margin:0 auto}
+.top{background:var(--sun);padding:0 0 34px}
+.awning{height:50px;background:repeating-linear-gradient(90deg,var(--blue) 0 36px,#fff 36px 72px);-webkit-mask:radial-gradient(18px at 18px 100%,#0000 98%,#000) 0 0/36px 100%;mask:radial-gradient(18px at 18px 100%,#0000 98%,#000) 0 0/36px 100%}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;align-items:center;margin-top:26px}
+@media(min-width:901px){.price .amt{font-size:clamp(44px,4.6vw,58px)}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.hero p{max-width:none}}
+.sign{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:6px 16px;font:800 16px Nunito,sans-serif;letter-spacing:.04em;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.hero h1{font-size:clamp(38px,6.2vw,62px);margin:16px 0 12px}
+.hero p{font-size:20px;margin:0 0 20px;max-width:34ch}
+.price{background:var(--card);border-radius:22px;padding:24px;box-shadow:0 10px 0 rgba(0,0,0,.12);border:3px solid var(--ink)}
+.price small{display:block;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;font-size:14px}
+.price .amt{font-family:"Lilita One",sans-serif;font-size:clamp(46px,7vw,64px);white-space:nowrap;line-height:1;color:var(--blue);margin:6px 0 2px}
+.price .once{font-weight:800;font-size:20px}
+.price ul{margin:14px 0 0;padding:0;list-style:none}
+.price li{padding:6px 0 6px 30px;position:relative;font-size:17px}
+.price li:before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.price .plan{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line);font-size:16px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:0 24px;border-radius:16px;border:0;font:800 19px Nunito,sans-serif;text-decoration:none;cursor:pointer;background:var(--blue);color:#fff}
+.btn.red{background:var(--red)}.btn.green{background:var(--green)}
+.btn.ghost{background:transparent;color:var(--ink);border:3px solid var(--ink)}
+.btn.sun{background:var(--sun);color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+section{padding:54px 0}
+section h2{font-size:clamp(32px,5vw,44px);margin-bottom:8px}
+.lead{font-size:20px;color:var(--soft);margin:0 0 26px;max-width:46ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px}
+.card h3{font-size:24px;margin:10px 0 6px}
+.card p{margin:0;font-size:17px}
+.card .save{display:inline-block;margin-top:10px;font-weight:800;font-size:15px;color:var(--green)}
+.ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--sun)}
+.ico svg{width:30px;height:30px}
+.blue{background:var(--blue);color:#fff}
+.blue .lead{color:#dfe7ff}
+.blue .card{background:#fff;color:var(--ink);border-color:transparent}
+.say{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.say span{background:#fff;color:var(--ink);border-radius:999px;padding:10px 18px;font-weight:800;font-size:17px}
+.try{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.try{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:800;margin:0 0 6px}
+.field{width:100%;min-height:58px;border-radius:14px;border:2px solid var(--line);background:#fffdf6;color:var(--ink);font:700 19px Nunito,sans-serif;padding:0 16px}
+.try .full{grid-column:1/-1}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px 22px 22px 22px}
+.steps li:before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;font:400 24px "Lilita One",sans-serif;margin-bottom:10px}
+.steps b{display:block;font-size:20px;margin-bottom:4px}
+.end{background:var(--red);color:#fff;text-align:center}
+.end .lead{color:#ffe3e6;margin:10px auto 26px}
+.end .btns{justify-content:center}
+.end .btn.ghost{color:#fff;border-color:#fff}
+footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;font-weight:800}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap;padding:8px 0}
+.bar a{color:var(--sun);text-decoration:none}
+.bar .pill{background:var(--sun);color:var(--ink);border-radius:999px;padding:8px 16px}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="wrap"><span>Kolmado · RD$15,000 pago único</span><a class="pill" href="#probar">Pruébelo con su nombre</a></div></div>
+
+<header class="top">
+  <div class="awning" aria-hidden="true"></div>
+  <div class="wrap hero">
+    <div>
+      <span class="sign">KOLMADO</span>
+      <h1>Su colmado, en el celular de todos sus clientes</h1>
+      <p>Sus clientes ven lo que usted tiene y le piden por WhatsApp. Y usted lo maneja todo hablándole al celular.</p>
+      <div class="btns"><a class="btn red" href="#probar">Ver mi colmado ahora</a><a class="btn ghost" href="#para-usted">¿Qué gano yo?</a></div>
+    </div>
+    <div class="price" aria-label="Precio">
+      <small>Precio</small>
+      <div class="amt">RD$15,000</div>
+      <div class="once">Pago único, sin mensualidad</div>
+      <ul>
+        <li>Su página con su nombre, sus productos y sus precios</li>
+        <li>Su panel del dueño en el celular, con PIN</li>
+        <li>Su código QR para el mostrador y el estado de WhatsApp</li>
+        <li>Le preparamos una página de prueba gratis: usted la ve y decide</li>
+      </ul>
+      <div class="plan">Mitad al empezar, mitad cuando su página está lista. Transferencia, tarjeta o PayPal.<br>Plan anual opcional: RD$5,000 (app descargable, todos los cambios y ayuda con la factura electrónica).</div>
+    </div>
+  </div>
+</header>
+
+<section id="para-usted">
+  <div class="wrap">
+    <h2>Para usted, el colmadero</h2>
+    <p class="lead">Menos teléfono, menos libreta, menos confusión. Más tiempo para atender el mostrador.</p>
+    <div class="grid">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12z"/><path d="M9 10h6M9 13h4"/></svg></div><h3>Pedidos escritos y completos</h3><p>Le llegan por WhatsApp con nombre, dirección y la lista exacta, y quedan en su panel. Se acabó el «¿qué fue lo que me dijo?».</p><span class="save">Menos llamadas, menos errores</span></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></div><h3>Cambie todo hablando</h3><p>Diga «el arroz a 40» o «se acabó el pan» y su página se cambia sola. No hay que saber de computadoras.</p><span class="save">Un precio cambiado en 5 segundos</span></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/></svg></div><h3>El fiao, claro y en orden</h3><p>«Doña Carmen me debe 500», «Juancito pagó 200». Siempre sabe quién le debe y cuánto, sin libreta perdida ni discusiones.</p><span class="save">Cobra más, discute menos</span></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><h3>Cuente la mercancía con una foto</h3><p>Una foto al estante o a la nevera y le dice cuánto hay de cada cosa. Y le avisa lo que se está acabando.</p><span class="save">El inventario sin contar a mano</span></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>El cierre del día en un toque</h3><p>Ventas, ITBIS, fiao y lo que hay que reponer, en un solo mensaje para su contador.</p><span class="save">Cuentas claras cada noche</span></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1a12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg></div><h3>Factura electrónica sin enredo</h3><p>Le guiamos paso a paso con el Facturador Gratuito de la DGII, y sus ventas del día quedan listas para copiar.</p><span class="save">Al día con la DGII</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="blue">
+  <div class="wrap">
+    <h2>Para sus clientes</h2>
+    <p class="lead">Sus clientes le compran más cuando pedir es fácil. Y vuelven.</p>
+    <div class="grid">
+      <div class="card"><h3>Ven todo desde la casa</h3><p>Sus productos, sus precios y las ofertas del día, con fotos. Sin llamar para preguntar.</p></div>
+      <div class="card"><h3>Piden en un minuto</h3><p>Escogen, mandan el pedido por WhatsApp y listo. O lo dejan pedido y pasan a buscarlo: sin fila, sin esperar.</p></div>
+      <div class="card"><h3>«¿Qué me falta en la casa?»</h3><p>Le toman una foto a la nevera y la página les sugiere lo que les falta… de lo que usted vende.</p></div>
+      <div class="card"><h3>Lo mismo de la última vez</h3><p>El pedido de siempre se repite con un solo toque. El cliente de la semana se vuelve cliente fijo.</p></div>
+    </div>
+    <div class="say" aria-label="Ejemplos de lo que el dueño dice"><span>«El arroz a 40»</span><span>«Se acabó el pan»</span><span>«Oferta de salami a 145»</span><span>«Doña Carmen me debe 500»</span><span>«¿Cómo vamos hoy?»</span></div>
+  </div>
+</section>
+
+<section id="probar">
+  <div class="wrap">
+    <h2>Véalo con el nombre de su colmado</h2>
+    <p class="lead">Escriba el nombre y en un segundo ve su página y su panel. Toque, pruebe, haga un pedido: es una demostración, no le llega nada a nadie.</p>
+    <form class="try" id="tryform" autocomplete="off">
+      <div><label for="tn">Nombre del colmado</label><input id="tn" class="field" placeholder="Ej.: Colmado La Esquina" required maxlength="40"></div>
+      <div><label for="tz">Sector</label><input id="tz" class="field" placeholder="Ej.: Gazcue" maxlength="40" list="zonas"><datalist id="zonas"><option value="Gazcue"><option value="Naco"><option value="Piantini"><option value="Bella Vista"><option value="Los Cacicazgos"><option value="Sarasota"><option value="Anacaona"><option value="Villa Consuelo"><option value="Ensanche Ozama"><option value="Los Mina"><option value="Villa Juana"><option value="Cristo Rey"><option value="Arroyo Hondo"><option value="Los Prados"><option value="Zona Colonial"></datalist></div>
+      <div class="full btns"><button class="btn red" type="submit" data-to="tienda">Ver lo que ven sus clientes</button><button class="btn" type="button" id="topanel">Ver su panel del dueño (PIN 1234)</button></div>
+    </form>
+    <p style="color:var(--soft);font-size:16px;margin-top:12px">¿Sin nombre todavía? <a href="/colmado/?c=el-bacano#tienda">Vea el colmado de ejemplo</a>.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Así de fácil empezamos</h2>
+    <p class="lead">Sin contrato largo y sin complicaciones.</p>
+    <ol class="steps">
+      <li><b>Le preparamos su página de prueba</b>Gratis, con su nombre, sus productos y sus precios.</li>
+      <li><b>Usted la ve y decide</b>La página de prueba no le cuesta nada. Si le gusta, la dejamos a su nombre.</li>
+      <li><b>La ponemos a funcionar</b>Le damos su PIN, su código QR y le enseñamos el panel en diez minutos.</li>
+      <li><b>Sus clientes empiezan a pedir</b>Desde el estado de WhatsApp, el QR del mostrador o el link que usted les manda.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="end">
+  <div class="wrap">
+    <h2>¿Lo ponemos a funcionar para su colmado?</h2>
+    <p class="lead">RD$15,000, pago único. La página de prueba es gratis.</p>
+    <div class="btns"><a class="btn sun" id="want" href="#" rel="noopener">Sí, lo quiero</a><a class="btn ghost" href="tel:+18098778484">Llamar a Kapicua</a></div>
+  </div>
+</section>
+
+<footer>Kolmado, una solución de <a href="https://kapicua.company" rel="noopener">Kapicua</a> · WhatsApp +1 809 877 8484 · <a href="/">Buscar un colmado</a></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const WA='18098778484';
+function demoUrl(view){
+  const n=$('#tn').value.trim()||'Colmado La Esquina',z=$('#tz').value.trim();
+  try{localStorage.setItem('kolmado-vender',JSON.stringify({n,z}))}catch(e){}
+  return '/colmado/?n='+encodeURIComponent(n)+(z?'&z='+encodeURIComponent(z):'')+'#'+view;
+}
+try{const v=JSON.parse(localStorage.getItem('kolmado-vender')||'{}');if(v.n)$('#tn').value=v.n;if(v.z)$('#tz').value=v.z}catch(e){}
+$('#tryform').addEventListener('submit',e=>{e.preventDefault();location.href=demoUrl('tienda')});
+$('#topanel').addEventListener('click',()=>{if(!$('#tn').value.trim()){$('#tn').focus();$('#tn').reportValidity();return}location.href=demoUrl('panel')});
+function wantLink(){const n=$('#tn').value.trim();return 'https://wa.me/'+WA+'?text='+encodeURIComponent('Hola Kapicua, quiero Kolmado para mi colmado'+(n?' «'+n+'»':'')+(($('#tz').value.trim())?' en '+$('#tz').value.trim():'')+'. ¿Cómo empezamos?')}
+$('#want').addEventListener('click',()=>{$('#want').href=wantLink()});
+$('#want').href=wantLink();
+}
+</script>
+</body>
+</html>

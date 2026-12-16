@@ -724,7 +724,7 @@ function card(p){
   const ph=p.img?`<div class="ph" style="background-image:url(${p.img})" role="img" aria-label="Foto de ${esc(p.n)}"></div>`:`<div class="ph">${icon(p)}</div>`;
   const can=p.ok&&S.open&&adult();
   const n=cart[p.id]||0;
-  const buy=p.kind==='peso'?`<div class="peso">${S.iceAmts.map(a=>`<button data-addp="${p.id}|${a}" ${can?'':'disabled'}>${cart[p.id+'|'+a]?cart[p.id+'|'+a]+' × ':''}${rd(a)}</button>`).join('')}</div>`
+  const buy=p.kind==='peso'?`<div class="peso">${(S.iceAmts||[25,50,100,150]).map(a=>`<button data-addp="${p.id}|${a}" ${can?'':'disabled'}>${cart[p.id+'|'+a]?cart[p.id+'|'+a]+' × ':''}${rd(a)}</button>`).join('')}</div>`
     :n&&can?`<div class="step"><button data-q="${p.id}" data-d="-1" aria-label="Uno menos de ${esc(p.n)}">−</button><b aria-live="polite">${n}</b><button data-q="${p.id}" data-d="1" aria-label="Uno más de ${esc(p.n)}">+</button></div>`
     :`<button class="btn small" data-add="${p.id}" ${can?'':'disabled'}>${!p.ok?'No hay':!S.open?'Cerrado':!adult()?'Ve al colmado':'Añadir'}</button>`;
   return `<article class="prod${n||Object.keys(cart).some(k=>k.startsWith(p.id+'|')&&cart[k])?' in':''}">${ph}${!p.ok?'<span class="tag gray">Agotado</span>':o?`<span class="tag">Oferta · ahorras ${rd(p.p-p.o)}</span>`:''}${p.alc?'<span class="tag age">+18</span>':''}
@@ -796,14 +796,14 @@ $('#opencart').onclick=()=>$('#sheet').classList.add('show');
 const LASTK='kolmado-ultimo-'+SLUG,ORDK='kolmado-pedidos-'+SLUG;
 function lastOrder(){try{const o=JSON.parse(localStorage.getItem(LASTK));return o&&Array.isArray(o.lines)&&o.lines.length?o:null}catch(e){return null}}
 {const lo=lastOrder();if(lo){if(lo.name)$('#cname').value=lo.name;if(lo.addr)$('#caddr').value=lo.addr}}
-$('#sendorder').addEventListener('click',()=>{if($('#sendorder').classList.contains('off'))return;
+$('#sendorder').addEventListener('click',e=>{if($('#sendorder').classList.contains('off'))return;if(!LIVE&&!waNum())e.preventDefault();
   const L=cartItems();if(!L.length)return;const pick=($('input[name=cmode]:checked')||{}).value==='pick';const fee=!pick&&S.delivery?(+S.fee||0):0;
   const o={c:SLUG,name:$('#cname').value.trim(),mode:pick?'pick':'del',when:pick?$('#ctime').value:'',addr:pick?'':$('#caddr').value.trim(),note:$('#cnote').value.trim(),
     total:L.reduce((s,i)=>s+i.tot,0)+fee,items:L.map(i=>({id:i.p.id,n:i.amt?i.p.n+' de '+rd(i.amt):i.label,q:i.q,amt:i.amt,tot:i.tot}))};
   try{localStorage.setItem(LASTK,JSON.stringify({t:Date.now(),name:o.name,addr:o.addr,lines:L.map(i=>[i.k,i.q])}))}catch(e){}
   if(LIVE){try{const b=new Blob([JSON.stringify(o)],{type:'application/json'});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/pedido',b)))fetch('/api/pedido',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
   else{try{const a=JSON.parse(localStorage.getItem(ORDK)||'[]');a.unshift({...o,t:new Date().toISOString(),estado:'nuevo',k:'d'+Date.now()});localStorage.setItem(ORDK,JSON.stringify(a.slice(0,30)))}catch(e){}}
-  setTimeout(()=>{cart={};$('#sheet').classList.remove('show');refresh()},400)});
+  setTimeout(()=>{cart={};$('#sheet').classList.remove('show');refresh();if(!LIVE&&!waNum())toast('¡Pedido enviado! Al colmado le llega por WhatsApp y en su panel (Hoy → Pedidos).')},400)});
 $('#closecart').onclick=()=>$('#sheet').classList.remove('show');
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')e.target.classList.remove('show')});
 
@@ -1011,7 +1011,7 @@ $('#vform').onsubmit=e=>{e.preventDefault();const a=+$('#vamt').value;if(a>0){un
 const SET=['name','barrio','address','hours','wa','fee','rnc','contador','pin'];
 function renderSettings(){SET.forEach(k=>$('#s-'+k).value=S[k]??'');$('#s-open').checked=S.open;$('#s-delivery').checked=S.delivery;$('#s-voice').checked=S.voice;$('#pname').textContent=S.name}
 $('#saveset').onclick=()=>{undoSnap=JSON.stringify(S);SET.forEach(k=>S[k]=k==='fee'?+$('#s-fee').value||0:$('#s-'+k).value.trim());if(!S.pin)S.pin='1234';S.open=$('#s-open').checked;S.delivery=$('#s-delivery').checked;S.voice=$('#s-voice').checked;save();renderAll();toast('Ajustes guardados')};
-$('#resetdemo').onclick=()=>{undoSnap=JSON.stringify(S);S=JSON.parse(JSON.stringify(SAMPLE));S.products.forEach((p,i)=>p.id='p'+i);save();renderAll();toast('Demo restablecida')};
+$('#resetdemo').onclick=()=>{undoSnap=JSON.stringify(S);S=JSON.parse(JSON.stringify(SAMPLE));S.products.forEach((p,i)=>p.id='p'+i);prepS();save();renderAll();toast('Demo restablecida')};
 
 /* ---------- PIN y rutas ---------- */
 let unlocked=false;try{unlocked=sessionStorage.getItem(KEY+'-ok')==='1'}catch(e){}
