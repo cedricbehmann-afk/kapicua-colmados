@@ -140,7 +140,7 @@ async function inventario(env, body) {
 // ---------- Tiendas reales ----------
 // Todo vive en D1 (binding DB): datos del colmado, fotos, pedidos y PIN. KV (TIENDAS) solo se lee una vez,
 // para traer lo que había antes. Los precios y los totales de los pedidos se recalculan aquí, nunca se le creen al navegador.
-const REG = {"los-muchachos": {"name": "Colmado Los Muchachos", "barrio": "Bella Vista, Santo Domingo", "h": "4c9c7bb8c8b52fcc47ebc8371c3a4460cb1c4d2773851a5e557becfa0a5f39b4", "wa": "809-530-4923"}, "victoria": {"name": "Colmado Victoria", "barrio": "Bella Vista, Santo Domingo", "h": "1f1e3cc2803b2561ca37cb263ba0cd8abc5e5c82b17b3c4b10b23b9211d175d8", "wa": "809-535-5055"}};
+const REG = {"los-muchachos": {"name": "Colmado Los Muchachos", "barrio": "Bella Vista, Santo Domingo", "wa": "809-530-4923"}, "victoria": {"name": "Colmado Victoria", "barrio": "Bella Vista, Santo Domingo", "wa": "809-535-5055"}};
 const PUBLIC_KEYS = ["name","barrio","address","hours","h1","h2","ext","open","delivery","fee","wa","products","iceAmts","pok"];
 const ORDER_DAYS = 45;
 const DAY = 86400000;
@@ -161,9 +161,9 @@ const ipOf=(req)=>req.headers.get("cf-connecting-ip")||"x";
 
 async function pinOk(env,slug,pin){
   pin=String(pin||"");
+  // Los PIN viven solo en la base de datos, nunca en el código. Sin cuenta creada, nadie entra.
   const c=await env.DB.prepare("SELECT salt,h FROM cuentas WHERE slug=?").bind(slug).first();
-  if(c)return (await sha(`${c.salt}:${slug}:${pin}`))===c.h;
-  return (await sha(`kolmado:${slug}:${pin}`))===REG[slug].h;
+  return !!c&&(await sha(`${c.salt}:${slug}:${pin}`))===c.h;
 }
 
 // Las fotos salen del documento y se guardan aparte: la página del cliente carga liviana.
@@ -237,7 +237,7 @@ async function panel(request,env){
     const p=String(body.nuevoPin);
     if(!/^\d{4,6}$/.test(p))return json({error:"El PIN tiene que ser de 4 a 6 números."},400);
     const salt=crypto.randomUUID();
-    await env.DB.prepare("INSERT INTO cuentas(slug,salt,h) VALUES(?1,?2,?3) ON CONFLICT(slug) DO UPDATE SET salt=?2,h=?3").bind(slug,salt,await sha(`${salt}:${slug}:${p}`)).run();
+    await env.DB.prepare("INSERT INTO cuentas(slug,salt,h) VALUES(?1,?2,?3) ON CONFLICT(slug) DO UPDATE SET salt=?2,h=?3,inicial=0").bind(slug,salt,await sha(`${salt}:${slug}:${p}`)).run();
     return json({ok:true});
   }
   if(body.pedidos){
@@ -257,8 +257,8 @@ async function panel(request,env){
   }
   if(body.data===undefined){
     const doc=await leerDoc(env,slug);
-    const c=await env.DB.prepare("SELECT 1 x FROM cuentas WHERE slug=?").bind(slug).first();
-    return json({ok:true,rev:doc?doc.rev:0,data:doc?doc.data:null,cambiarPin:!c});
+    const c=await env.DB.prepare("SELECT inicial FROM cuentas WHERE slug=?").bind(slug).first();
+    return json({ok:true,rev:doc?doc.rev:0,data:doc?doc.data:null,cambiarPin:!!(c&&c.inicial)});
   }
   const data=body.data;
   if(!data||typeof data!=="object"||!Array.isArray(data.products))return json({error:"Datos no válidos."},400);
