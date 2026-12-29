@@ -371,6 +371,8 @@ async function manifestFor(env,url){
 
 export default {
   async fetch(request, env) {
+    // Prueba de propiedad para Google Search Console. No borrar.
+    if (new URL(request.url).pathname === "/googlefe5bec1a66687c77.html") return new Response("google-site-verification: googlefe5bec1a66687c77.html", { headers: { "content-type": "text/html; charset=utf-8" } });
     const url = new URL(request.url);
     if (url.pathname === "/manifest.webmanifest" && url.searchParams.get("c")) return manifestFor(env, url);
     if (url.pathname === "/colmado/" || url.pathname === "/colmado/index.html") return pageWithPreview(request, env, url);

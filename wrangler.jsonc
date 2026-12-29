@@ -7,7 +7,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/colmado/*", "/manifest.webmanifest"]
+    "run_worker_first": ["/api/*", "/colmado/*", "/manifest.webmanifest", "/googlefe5bec1a66687c77.html"]
   },
   "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "kolmado", "database_id": "d7f2063e-cb77-4913-85e2-3083bb13d259" }],
