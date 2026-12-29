@@ -1,4 +1,8 @@
-# Colmados — piloto
+# Kolmado
 
-Sitio piloto para colmados de Santo Domingo (tienda + panel por voz) y tienda por encargo en /trae.
-Despliegue: Cloudflare Workers (assets estáticos), `npx wrangler deploy`.
+App para colmados: cliente (`/colmado/#tienda`), dueño (`/colmado/#panel`) y delivery (`/delivery/`).
+
+- Servidor: `src/worker.js` (Cloudflare Workers). Datos en D1 (`kolmado`, ver `migrations/`). El KV `TIENDAS` solo se lee para traer datos viejos.
+- `main` se publica solo en kolmado.kapicua.company.
+- Demo sin servidor: `/colmado/?n=Nombre&z=Sector`. Todo queda en el navegador.
+- Colmado nuevo: añadirlo en `REG` (`src/worker.js`) y en `public/colmados.json`.

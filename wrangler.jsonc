@@ -10,5 +10,6 @@
     "run_worker_first": ["/api/*", "/colmado/*", "/manifest.webmanifest"]
   },
   "ai": { "binding": "AI" },
+  "d1_databases": [{ "binding": "DB", "database_name": "kolmado", "database_id": "d7f2063e-cb77-4913-85e2-3083bb13d259" }],
   "kv_namespaces": [{ "binding": "TIENDAS", "id": "f7f6caa637b84d9998f9aafe71e2ba32" }]
 }

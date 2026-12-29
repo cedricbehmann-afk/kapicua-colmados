@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-DO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1a12">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/fonts/f.css">
+<title>Mis entregas · Kolmado</title>
+<style>
+/* Para usar en la calle, con una mano y al sol: letras grandes, un botón principal por pedido */
+:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#12100c);--ink:light-dark(#1f1a12,#f7efdf);--soft:light-dark(#6b5d45,#c9b993);--card:light-dark(#fff,#1e1a14);--line:light-dark(#efe2c2,#3a3226);--sun:#ffc928;--red:#d62839;--green:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #1747b8;outline-offset:2px}
+[hidden]{display:none!important}
+.demobar{position:sticky;top:0;z-index:25;background:#1f1a12;color:#fff;display:flex;justify-content:center;gap:6px;padding:6px 8px}
+.demobar a{flex:0 1 150px;color:#fff;min-height:40px;display:grid;place-items:center;border-radius:10px;text-decoration:none;font-weight:800;font-size:15px}
+.demobar a[aria-current]{background:var(--sun);color:#1f1a12}
+.top{background:var(--sun);color:#1f1a12;padding:16px}
+.w{width:min(620px,100%);margin:0 auto}
+.top h1{font-size:28px}.top p{margin:2px 0 0;font-weight:700}
+.caja{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.caja div{background:#fff;border-radius:14px;padding:10px 14px;font-weight:800;font-size:15px}.caja b{display:block;font:400 26px "Lilita One",sans-serif;white-space:nowrap}
+main{padding:16px 16px 60px}
+h2{font-size:24px;margin:18px 0 10px}h2:first-child{margin-top:0}
+.p{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px}
+.p.mio{border:3px solid var(--green)}
+.h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.h b{font-size:21px}.s{color:var(--soft);font-size:16px}
+.dir{font-size:21px;font-weight:800;margin:8px 0}
+.cob{background:light-dark(#eafaf0,#173b27);border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:800}.cob .big{font-size:32px;white-space:nowrap}
+.cob.warn{background:light-dark(#fff3c4,#3a3010)}
+.r{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.b{display:flex;align-items:center;justify-content:center;text-align:center;min-height:58px;padding:0 12px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;text-decoration:none}
+.b.go{background:var(--green);border-color:var(--green);color:#fff;font-size:20px;min-height:66px;width:100%}
+.b.y{background:var(--sun);border-color:var(--sun);color:#1f1a12}
+ul{margin:8px 0;padding-left:22px}
+.net{background:#7a4b00;color:#fff;text-align:center;font-weight:800;padding:8px 16px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:14px;font-weight:800;width:max-content;max-width:calc(100% - 24px)}
+</style>
+</head>
+<body>
+<nav class="demobar" id="demobar" aria-label="Ver la demostración como" hidden><a id="d1">Cliente</a><a id="d2">Colmadero</a><a aria-current="page" href="#">Delivery</a></nav>
+<div class="net" id="net" role="status" hidden></div>
+<header class="top"><div class="w"><h1 id="hi">Mis entregas</h1><p id="col"></p>
+<div class="caja" id="caja" hidden><div>Entregados hoy<b id="cn">0</b></div><div>Efectivo a entregar<b id="cc">RD$0</b></div></div></div></header>
+<main class="w" id="m" aria-live="polite"><p>Cargando…</p></main>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search),QN=(Q.get('n')||'').trim().slice(0,40);
+const SLUG=QN?'demo-'+QN.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):(Q.get('c')||'el-bacano').replace(/[^a-z0-9-]/gi,'');
+const LIVE=!QN&&SLUG!=='el-bacano',ORDK='kolmado-pedidos-'+SLUG,TK='kolmado-dlv-'+SLUG;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rd=n=>'RD$'+Math.round(n).toLocaleString('en-US'),tel=t=>String(t||'').replace(/\D/g,'').replace(/^(8[024]9\d{7})$/,'1$1');
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let tk=location.hash.slice(1);if(LIVE){if(tk)ls(TK,tk);else tk=ls(TK)||''}
+let P=[],ME='d1',INFO={},ask=null,busy=false,first=true,seen=new Set(),ac=null,tt;
+function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,4000)}
+document.addEventListener('pointerdown',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},{once:true});
+function ring(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if(!ac)return;[0,.22].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[700,1000][i];g.gain.setValueAtTime(.25,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.2);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.21)})}catch(e){}}
+async function call(b){const r=await fetch('/api/delivery',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:SLUG,tk,...b})});return{ok:r.ok,status:r.status,d:await r.json()}}
+const demo=()=>{try{return JSON.parse(ls(ORDK)||'[]')}catch(e){return[]}};
+function dead(t){P=[];$('#caja').hidden=true;$('#m').innerHTML='<div class="p"><b>'+esc(t)+'</b></div>'}
+async function load(){
+  if(busy)return;
+  if(!LIVE){let S={};try{S=JSON.parse(ls('kapicua-colmado-'+SLUG)||'{}')}catch(e){}
+    const w=(S.deliv||[])[0]||{id:'d1',n:'Wilson'};ME=w.id;INFO={yo:w,colmado:{name:S.name||QN||'Colmado El Bacano',wa:S.wa||''}};P=demo().filter(o=>o.mode==='del'&&(o.estado==='aceptado'||(['camino','entregado','devuelto'].includes(o.estado)&&o.did===ME)))}
+  else{if(!tk){dead('Abre el link que te mandó el colmado por WhatsApp.');return}
+    try{const {ok,status,d}=await call({});if(!ok){if(status===401)dead(d.error);else $('#net').hidden=false,$('#net').textContent=d.error;return}$('#net').hidden=true;P=d.pedidos;ME=d.yo.id;INFO=d}
+    catch(e){$('#net').hidden=false;$('#net').textContent='Sin señal. Esto es lo último que vi.';if(first)dead('Sin señal. Prueba otra vez en un momento.');return}}
+  const libres=P.filter(o=>o.estado==='aceptado').map(o=>o.k);if(!first&&libres.some(k=>!seen.has(k))){ring();toast('Hay un pedido para llevar')}libres.forEach(k=>seen.add(k));first=false;
+  render()}
+const MOT=['No había nadie','No quiso el pedido','Es menor de edad','No encontré la dirección'];
+function render(){
+  $('#hi').textContent='Hola, '+INFO.yo.n;$('#col').textContent=INFO.colmado.name;document.title='Entregas · '+INFO.colmado.name;
+  const hoy=new Date().toDateString(),D=P.filter(o=>o.estado==='entregado'&&new Date((o.h&&o.h.entregado)||o.t).toDateString()===hoy);
+  $('#caja').hidden=false;$('#cn').textContent=D.length;$('#cc').textContent=rd(D.filter(o=>o.pago!=='transf').reduce((s,o)=>s+o.total,0));
+  const card=o=>{const mio=o.estado==='camino',t=tel(o.tel),q=o.lat!=null?o.lat+','+o.lng:o.addr+', Santo Domingo';
+    return `<article class="p${mio?' mio':''}"><div class="h"><b>${esc(o.name||'Cliente')}</b><span class="s">#${esc(o.num)}</span></div>
+    <p class="dir">${esc(o.addr||'Sin dirección: llama al cliente')}</p>${o.note?`<p style="margin:0"><b>Nota:</b> ${esc(o.note)}</p>`:''}
+    <ul>${o.items.map(i=>`<li>${esc(i.q+' × '+i.n)}</li>`).join('')}</ul>
+    <div class="cob">${o.pay==='transf'?'Paga por transferencia':'Cobra en efectivo'}<div class="big">${rd(o.total)}</div>${o.cash?`Paga con ${rd(o.cash)}: lleva ${rd(o.cash-o.total)} de devuelta`:''}</div>
+    ${o.alc?'<div class="cob warn">Lleva alcohol: pide la cédula. A menores no se les entrega.</div>':''}
+    ${mio?`<div class="r"><a class="b y" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}">Cómo llegar</a>${t?`<a class="b" href="tel:+${t}">Llamar</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/${t}?text=${encodeURIComponent('Saludos, soy '+INFO.yo.n+' de '+INFO.colmado.name+'. Voy con su pedido.')}">WhatsApp</a>`:''}</div>
+      ${ask===o.k?`<h2 style="margin-top:16px">¿Qué pasó?</h2><div class="r">${MOT.map(m=>`<button class="b" data-a="devuelto" data-k="${o.k}" data-m="${m}">${m}</button>`).join('')}<button class="b" data-a="soltar" data-k="${o.k}">Que lo lleve otro</button><button class="b" data-x="${o.k}">Volver</button></div>`
+      :`<div style="margin-top:12px"><button class="b go" data-a="entregado" data-k="${o.k}" data-p="${o.pay==='transf'?'transf':'efectivo'}">${o.pay==='transf'?'Entregado':'Entregado y cobrado'}</button></div>
+       <div class="r">${o.pay==='transf'?`<button class="b" data-a="entregado" data-k="${o.k}" data-p="efectivo">Me pagó en efectivo</button>`:`<button class="b" data-a="entregado" data-k="${o.k}" data-p="transf">Me pagó por transferencia</button>`}<button class="b" data-x="${o.k}">No se entregó</button></div>`}`
+    :`<button class="b go" data-a="tomar" data-k="${o.k}">Me lo llevo</button>`}</article>`};
+  const M=P.filter(o=>o.estado==='camino'),L=P.filter(o=>o.estado==='aceptado'),w=tel(INFO.colmado.wa);
+  $('#m').innerHTML=(M.length?`<h2>Lo que llevas (${M.length})</h2>`+M.map(card).join(''):'')+(L.length?`<h2>Para llevar (${L.length})</h2>`+L.map(card).join(''):'')+(!M.length&&!L.length?`<div class="p"><b>No hay pedidos para llevar.</b><br><span class="s">${LIVE?'Cuando el colmado acepte uno, sale aquí y suena. Deja esta página abierta.':'En «Colmadero», acepta un pedido y te aparece aquí.'}</span></div>`:'')
+   +(D.length?`<h2>Entregados hoy</h2><div class="p">${D.map(o=>`<div class="h"><span>${esc(o.name)} <span class="s">${o.pago==='transf'?'transferencia':'efectivo'}</span></span><span>${rd(o.total)}</span></div>`).join('')}</div>`:'')
+   +(w?`<a class="b" href="tel:+${w}">Llamar al colmado</a>`:'')}
+$('#m').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x){ask=ask===b.dataset.x?null:b.dataset.x;render();return}
+  const a=b.dataset.a,k=b.dataset.k;if(!a||busy)return;busy=true;b.disabled=true;let bien=true;
+  if(LIVE){try{const {ok,status,d}=await call({accion:a,k,pago:b.dataset.p,motivo:b.dataset.m});bien=ok;if(!ok){toast(status===409?'Ese pedido ya lo cambió otra persona.':d.error)}}catch(_){bien=false;toast('Sin señal: no se guardó. Toca otra vez.')}}
+  else{const L=demo(),o=L.find(o=>o.k===k);if(o){o.h=o.h||{};if(a==='tomar')Object.assign(o,{estado:'camino',did:ME,dn:INFO.yo.n});else if(a==='soltar')Object.assign(o,{estado:'aceptado',did:'',dn:''});else if(a==='entregado')Object.assign(o,{estado:'entregado',pago:b.dataset.p,reg:false});else Object.assign(o,{estado:'devuelto',motivo:b.dataset.m});o.h[o.estado]=Date.now();ls(ORDK,JSON.stringify(L))}}
+  busy=false;b.disabled=false;if(bien){ask=null;toast({tomar:'Es tuyo. El cliente ve que vas en camino.',entregado:'¡Entregado! Ya está en las ventas del colmado.',devuelto:'Anotado. Devuélvelo al colmado.',soltar:'Listo: lo puede llevar otro.'}[a])}load()};
+if(!LIVE){$('#demobar').hidden=false;$('#d1').href='/colmado/'+location.search+'#tienda';$('#d2').href='/colmado/'+location.search+'#panel'}
+load();setInterval(()=>{if(!document.hidden&&!ask)load()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

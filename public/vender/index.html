@@ -12,10 +12,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Kolmado","serviceType":"Página web y sistema de gestión para colmados","url":"https://kolmado.kapicua.company/vender/","image":"https://kolmado.kapicua.company/kolmado-og.png","areaServed":"República Dominicana","provider":{"@type":"Organization","name":"Kapicua","url":"https://kapicua.company/offre/","telephone":"+18098778484"},"offers":{"@type":"Offer","price":"15000","priceCurrency":"DOP"}}</script>
 <meta name="description" content="Página con sus productos y precios, pedidos por WhatsApp y un panel que usted maneja hablándole al celular. RD$15,000, pago único.">
 <meta property="og:title" content="Kolmado · Su colmado en el celular de sus clientes">
-<meta property="og:description" content="Pedidos por WhatsApp, fiao, ventas e inventario desde el celular. RD$15,000, pago único.">
+<meta property="og:description" content="Pedidos, delivery, fiao, ventas e inventario desde el celular. RD$15,000, pago único.">
 <meta property="og:image" content="https://kolmado.kapicua.company/kolmado-og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/f.css">
 <style>
 :root{color-scheme:light;--bg:#fff8e6;--ink:#1f1a12;--soft:#6b5d45;--card:#fff;--line:#efe2c2;--sun:#ffc928;--blue:#1747b8;--red:#d62839;--green:#1f8a4c}
 *{box-sizing:border-box;min-width:0}
@@ -90,8 +89,8 @@ footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
   <div class="wrap hero">
     <div>
       <span class="sign">KOLMADO</span>
-      <h1>Su colmado, en el celular de todos sus clientes</h1>
-      <p>Sus clientes ven lo que usted tiene y le piden por WhatsApp. Y usted lo maneja todo hablándole al celular.</p>
+      <h1>El cliente pide. Usted acepta. El delivery cobra.</h1>
+      <p>Los tres trabajan con el mismo pedido, cada uno en su celular. Y la venta se anota sola.</p>
       <div class="btns"><a class="btn red" href="#probar">Ver mi colmado ahora</a><a class="btn ghost" href="#para-usted">¿Qué gano yo?</a></div>
     </div>
     <div class="price" aria-label="Precio">
@@ -101,6 +100,7 @@ footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
       <ul>
         <li>Su página con su nombre, sus productos y sus precios</li>
         <li>Su panel del dueño en el celular, con PIN</li>
+        <li>Una página para su delivery: dirección, mapa y cuánto cobrar</li>
         <li>Su código QR para el mostrador y el estado de WhatsApp</li>
         <li>Le preparamos una página de prueba gratis: usted la ve y decide</li>
       </ul>
@@ -111,6 +111,13 @@ footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
 
 <section id="para-usted">
   <div class="wrap">
+    <h2>Un pedido, de principio a fin</h2>
+    <ol class="steps" style="margin:20px 0 54px">
+      <li><b>El cliente pide</b>Escoge, dice cómo paga y lo manda. A usted le llega por WhatsApp y le suena en el panel.</li>
+      <li><b>Usted toca «Aceptar»</b>El cliente ve al momento que lo están preparando. Ya no llama a preguntar.</li>
+      <li><b>El delivery se lo lleva</b>Ve la dirección, el mapa, el teléfono y la devuelta que tiene que llevar.</li>
+      <li><b>Entregado y cobrado</b>Un toque y la venta queda anotada, y sabe cuánto efectivo le tiene que entregar.</li>
+    </ol>
     <h2>Para usted, el colmadero</h2>
     <p class="lead">Menos teléfono, menos libreta, menos confusión. Más tiempo para atender el mostrador.</p>
     <div class="grid">
@@ -130,7 +137,7 @@ footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
     <p class="lead">Sus clientes le compran más cuando pedir es fácil. Y vuelven.</p>
     <div class="grid">
       <div class="card"><h3>Ven todo desde la casa</h3><p>Sus productos, sus precios y las ofertas del día, con fotos. Sin llamar para preguntar.</p></div>
-      <div class="card"><h3>Piden en un minuto</h3><p>Escogen, mandan el pedido por WhatsApp y listo. O lo dejan pedido y pasan a buscarlo: sin fila, sin esperar.</p></div>
+      <div class="card"><h3>Piden en un minuto</h3><p>Escogen, mandan el pedido y ven en qué va: preparando, en camino, entregado. O pasan a buscarlo sin hacer fila.</p></div>
       <div class="card"><h3>«¿Qué me falta en la casa?»</h3><p>Le toman una foto a la nevera y la página les sugiere lo que les falta… de lo que usted vende.</p></div>
       <div class="card"><h3>Lo mismo de la última vez</h3><p>El pedido de siempre se repite con un solo toque. El cliente de la semana se vuelve cliente fijo.</p></div>
     </div>
@@ -141,11 +148,11 @@ footer{padding:26px 0 40px;text-align:center;color:var(--soft);font-size:15px}
 <section id="probar">
   <div class="wrap">
     <h2>Véalo con el nombre de su colmado</h2>
-    <p class="lead">Escriba el nombre y en un segundo ve su página y su panel. Toque, pruebe, haga un pedido: es una demostración, no le llega nada a nadie.</p>
+    <p class="lead">Escriba el nombre y en un segundo ve su página y su panel. Haga un pedido como cliente, acéptelo como dueño y entréguelo como delivery: arriba cambia de uno a otro. Es una demostración, no le llega nada a nadie.</p>
     <form class="try" id="tryform" autocomplete="off">
       <div><label for="tn">Nombre del colmado</label><input id="tn" class="field" placeholder="Ej.: Colmado La Esquina" required maxlength="40"></div>
       <div><label for="tz">Sector</label><input id="tz" class="field" placeholder="Ej.: Gazcue" maxlength="40" list="zonas"><datalist id="zonas"><option value="Gazcue"><option value="Naco"><option value="Piantini"><option value="Bella Vista"><option value="Los Cacicazgos"><option value="Sarasota"><option value="Anacaona"><option value="Villa Consuelo"><option value="Ensanche Ozama"><option value="Los Mina"><option value="Villa Juana"><option value="Cristo Rey"><option value="Arroyo Hondo"><option value="Los Prados"><option value="Zona Colonial"></datalist></div>
-      <div class="full btns"><button class="btn red" type="submit" data-to="tienda">Ver lo que ven sus clientes</button><button class="btn" type="button" id="topanel">Ver su panel del dueño (PIN 1234)</button></div>
+      <div class="full btns"><button class="btn red" type="submit" data-to="tienda">Lo que ve el cliente</button><button class="btn" type="button" id="topanel">Lo que ve usted</button><button class="btn sun" type="button" id="todel">Lo que ve el delivery</button></div>
     </form>
     <p style="color:var(--soft);font-size:16px;margin-top:12px">¿Sin nombre todavía? <a href="/colmado/?c=el-bacano#tienda">Vea el colmado de ejemplo</a>.</p>
   </div>
@@ -181,11 +188,12 @@ const WA='18098778484';
 function demoUrl(view){
   const n=$('#tn').value.trim()||'Colmado La Esquina',z=$('#tz').value.trim();
   try{localStorage.setItem('kolmado-vender',JSON.stringify({n,z}))}catch(e){}
-  return '/colmado/?n='+encodeURIComponent(n)+(z?'&z='+encodeURIComponent(z):'')+'#'+view;
+  const q='?n='+encodeURIComponent(n)+(z?'&z='+encodeURIComponent(z):'');return view==='delivery'?'/delivery/'+q:'/colmado/'+q+'#'+view;
 }
 try{const v=JSON.parse(localStorage.getItem('kolmado-vender')||'{}');if(v.n)$('#tn').value=v.n;if(v.z)$('#tz').value=v.z}catch(e){}
 $('#tryform').addEventListener('submit',e=>{e.preventDefault();location.href=demoUrl('tienda')});
 $('#topanel').addEventListener('click',()=>{if(!$('#tn').value.trim()){$('#tn').focus();$('#tn').reportValidity();return}location.href=demoUrl('panel')});
+$('#todel').addEventListener('click',()=>{if(!$('#tn').value.trim()){$('#tn').focus();$('#tn').reportValidity();return}location.href=demoUrl('delivery')});
 function wantLink(){const n=$('#tn').value.trim();return 'https://wa.me/'+WA+'?text='+encodeURIComponent('Hola Kapicua, quiero Kolmado para mi colmado'+(n?' «'+n+'»':'')+(($('#tz').value.trim())?' en '+$('#tz').value.trim():'')+'. ¿Cómo empezamos?')}
 $('#want').addEventListener('click',()=>{$('#want').href=wantLink()});
 $('#want').href=wantLink();

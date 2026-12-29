@@ -137,64 +137,214 @@ async function inventario(env, body) {
 }
 
 
-// ---------- Tiendas reales (pilotos) ----------
-// Datos guardados en KV (binding TIENDAS). Solo el dueño, con su PIN, puede leer el fiao/ventas y guardar cambios.
+// ---------- Tiendas reales ----------
+// Todo vive en D1 (binding DB): datos del colmado, fotos, pedidos y PIN. KV (TIENDAS) solo se lee una vez,
+// para traer lo que había antes. Los precios y los totales de los pedidos se recalculan aquí, nunca se le creen al navegador.
 const REG = {"los-muchachos": {"name": "Colmado Los Muchachos", "barrio": "Bella Vista, Santo Domingo", "h": "4c9c7bb8c8b52fcc47ebc8371c3a4460cb1c4d2773851a5e557becfa0a5f39b4", "wa": "809-530-4923"}, "victoria": {"name": "Colmado Victoria", "barrio": "Bella Vista, Santo Domingo", "h": "1f1e3cc2803b2561ca37cb263ba0cd8abc5e5c82b17b3c4b10b23b9211d175d8", "wa": "809-535-5055"}};
-const PUBLIC_KEYS = ["name","barrio","address","hours","open","delivery","fee","wa","voice","products","iceAmts","pok"];
+const PUBLIC_KEYS = ["name","barrio","address","hours","h1","h2","ext","open","delivery","fee","wa","products","iceAmts","pok"];
+const ORDER_DAYS = 45;
+const DAY = 86400000;
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function checkPin(slug,pin){const r=REG[slug];if(!r)return false;return (await sha(`kolmado:${slug}:${String(pin||"")}`))===r.h}
 const slugOf=(s)=>String(s||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,60);
-async function tiendas(request, env, url){
-  if(!env.TIENDAS) throw new Error("Almacenamiento no disponible.");
-  if(url.pathname==="/api/tienda" && request.method==="GET"){
+const known=(slug)=>Object.hasOwn(REG,slug);
+const str=(v,n)=>String(v==null?"":v).slice(0,n).trim();
+const num=(v,max)=>Math.max(0,Math.min(max,+v||0));
+
+// Límite de intentos por clave (PIN malos, pedidos, uso de la IA).
+async function hit(env,k,secs){
+  const now=Date.now();
+  const r=await env.DB.prepare("INSERT INTO limites(k,n,exp) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN exp<?3 THEN 1 ELSE n+1 END, exp=CASE WHEN exp<?3 THEN ?2 ELSE exp END RETURNING n").bind(k,now+secs*1000,now).first();
+  return r?r.n:1;
+}
+async function tries(env,k){const r=await env.DB.prepare("SELECT n FROM limites WHERE k=? AND exp>?").bind(k,Date.now()).first();return r?r.n:0}
+const ipOf=(req)=>req.headers.get("cf-connecting-ip")||"x";
+
+async function pinOk(env,slug,pin){
+  pin=String(pin||"");
+  const c=await env.DB.prepare("SELECT salt,h FROM cuentas WHERE slug=?").bind(slug).first();
+  if(c)return (await sha(`${c.salt}:${slug}:${pin}`))===c.h;
+  return (await sha(`kolmado:${slug}:${pin}`))===REG[slug].h;
+}
+
+// Las fotos salen del documento y se guardan aparte: la página del cliente carga liviana.
+const IMG=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+async function sacarFotos(env,slug,data){
+  const nuevas=[],st=[];
+  const own=(u)=>typeof u==="string"&&/^\/api\/foto\?c=[a-z0-9-]+&i=[a-f0-9]{24}$/.test(u);
+  for(const [tipo,list] of [["p",data.products],["m",data.mov]]){
+    for(const x of Array.isArray(list)?list:[]){
+      if(!x||!x.img)continue;
+      const m=typeof x.img==="string"&&x.img.length<MAX_IMAGE_CHARS&&IMG.exec(x.img);
+      if(m){const id=(await sha(x.img)).slice(0,24),url=`/api/foto?c=${slug}&i=${id}`;
+        st.push(env.DB.prepare("INSERT OR IGNORE INTO fotos(slug,id,mime,data) VALUES(?,?,?,?)").bind(slug,id,m[1],m[2]));
+        nuevas.push([tipo,x.id,url]);x.img=url}
+      else if(!own(x.img))x.img=null;
+    }
+  }
+  for(let i=0;i<st.length;i+=20)await env.DB.batch(st.slice(i,i+20));
+  return nuevas;
+}
+async function leerDoc(env,slug){
+  const r=await env.DB.prepare("SELECT rev,data FROM docs WHERE slug=?").bind(slug).first();
+  if(r)return{rev:r.rev,data:JSON.parse(r.data)};
+  const old=env.TIENDAS?await env.TIENDAS.get("t:"+slug,"json"):null;
+  if(!old)return null;
+  delete old.pin;await sacarFotos(env,slug,old);
+  await env.DB.prepare("INSERT OR IGNORE INTO docs(slug,rev,data,upd) VALUES(?,1,?,?)").bind(slug,JSON.stringify(old),Date.now()).run();
+  return leerDoc(env,slug);
+}
+
+const verPedido=(r)=>({...JSON.parse(r.data),k:r.k,estado:r.estado,reg:!!r.reg});
+const NUM=(k)=>k.replace(/[^a-z0-9]/gi,"").slice(0,4).toUpperCase();
+const ESTADOS={nuevo:["aceptado","camino","listo","entregado","no","cancelado"],aceptado:["camino","listo","entregado","no"],listo:["entregado","no"],camino:["entregado","devuelto","aceptado"],devuelto:["aceptado","camino","entregado","no"],entregado:["nuevo","aceptado","camino","listo","devuelto"],no:["nuevo","aceptado","listo","devuelto"],cancelado:[]};
+// Cambia el estado solo si nadie lo cambió antes (dueño, cliente y delivery pueden tocar a la vez).
+async function mover(env,slug,k,de,a,extra,reg,guard){
+  const r=await env.DB.prepare("SELECT * FROM pedidos WHERE slug=? AND k=?").bind(slug,k).first();
+  if(!r)return json({error:"Pedido no encontrado."},404);
+  const o=verPedido(r);
+  if(guard&&!guard(o))return json({error:"Ese pedido lo tiene otra persona.",pedido:o},409);
+  if((de&&r.estado!==de)||!(ESTADOS[r.estado]||[]).includes(a))return json({error:"Ese pedido ya cambió.",pedido:o},409);
+  const d=JSON.parse(r.data);Object.assign(d,extra||{});d.h={...(d.h||{}),[a]:Date.now()};
+  const u=await env.DB.prepare("UPDATE pedidos SET estado=?,reg=?,data=? WHERE slug=? AND k=? AND estado=? AND data=?").bind(a,reg?1:0,JSON.stringify(d),slug,k,r.estado,r.data).run();
+  if(!u.meta.changes)return json({error:"Ese pedido ya cambió. Mira otra vez."},409);
+  return json({ok:true,pedido:{...d,k,estado:a,reg:!!reg}});
+}
+
+async function tienda(request,env,url){
+  const slug=slugOf(url.searchParams.get("c"));
+  if(!known(slug))return json({error:"Colmado no encontrado."},404);
+  const doc=await leerDoc(env,slug);
+  const pub={};if(doc)PUBLIC_KEYS.forEach(k=>{if(doc.data[k]!==undefined)pub[k]=doc.data[k]});
+  if(pub.products)pub.products=pub.products.map(({stock,...p})=>p);
+  return json({exists:!!doc,reg:{name:REG[slug].name,barrio:REG[slug].barrio,wa:REG[slug].wa||""},data:doc?pub:null});
+}
+
+async function foto(env,url){
+  const r=await env.DB.prepare("SELECT mime,data FROM fotos WHERE slug=? AND id=?").bind(slugOf(url.searchParams.get("c")),str(url.searchParams.get("i"),24)).first();
+  if(!r)return new Response("",{status:404});
+  return new Response(Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),{headers:{"content-type":r.mime,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff"}});
+}
+
+async function panel(request,env){
+  const body=await request.json().catch(()=>({}));
+  const slug=slugOf(body.c);
+  if(!known(slug))return json({error:"Colmado no encontrado."},404);
+  const lk="pin:"+slug+":"+ipOf(request),lg="pin:"+slug;
+  if(await tries(env,lk)>=8||await tries(env,lg)>=60)return json({error:"Demasiados intentos. Espera 15 minutos y prueba otra vez."},429);
+  if(!(await pinOk(env,slug,body.pin))){await hit(env,lk,900);await hit(env,lg,900);return json({error:"PIN incorrecto."},401)}
+
+  if(body.nuevoPin!==undefined){
+    const p=String(body.nuevoPin);
+    if(!/^\d{4,6}$/.test(p))return json({error:"El PIN tiene que ser de 4 a 6 números."},400);
+    const salt=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO cuentas(slug,salt,h) VALUES(?1,?2,?3) ON CONFLICT(slug) DO UPDATE SET salt=?2,h=?3").bind(slug,salt,await sha(`${salt}:${slug}:${p}`)).run();
+    return json({ok:true});
+  }
+  if(body.pedidos){
+    const rs=await env.DB.prepare("SELECT * FROM pedidos WHERE slug=? AND t>? ORDER BY t DESC LIMIT 150").bind(slug,Date.now()-3*DAY).all();
+    // Lo entregado por el delivery que todavía no está en las ventas, aunque sea de hace días.
+    const pend=await env.DB.prepare("SELECT * FROM pedidos WHERE slug=? AND estado='entregado' AND reg=0 AND t<=? LIMIT 50").bind(slug,Date.now()-3*DAY).all();
+    const d=await env.DB.prepare("SELECT rev FROM docs WHERE slug=?").bind(slug).first();
+    return json({ok:true,rev:d?d.rev:0,pedidos:[...rs.results,...pend.results].map(verPedido)});
+  }
+  if(body.registrar){
+    const u=await env.DB.prepare("UPDATE pedidos SET reg=1 WHERE slug=? AND k=? AND estado='entregado' AND reg=0").bind(slug,str(body.registrar,60)).run();
+    return json({ok:!!u.meta.changes});
+  }
+  if(body.estado){
+    const extra={};if(body.pago)extra.pago=str(body.pago,20);if(body.motivo)extra.motivo=str(body.motivo,80);
+    return mover(env,slug,str(body.k,60),str(body.de,12),str(body.estado,12),extra,!!body.reg);
+  }
+  if(body.data===undefined){
+    const doc=await leerDoc(env,slug);
+    const c=await env.DB.prepare("SELECT 1 x FROM cuentas WHERE slug=?").bind(slug).first();
+    return json({ok:true,rev:doc?doc.rev:0,data:doc?doc.data:null,cambiarPin:!c});
+  }
+  const data=body.data;
+  if(!data||typeof data!=="object"||!Array.isArray(data.products))return json({error:"Datos no válidos."},400);
+  delete data.pin;
+  const rev=Math.max(0,Math.round(+body.rev||0));
+  const fotos=await sacarFotos(env,slug,data);
+  const raw=JSON.stringify(data);
+  if(raw.length>1_800_000)return json({error:"Hay demasiados datos guardados. Escríbele a Kapicua."},413);
+  const now=Date.now();
+  const u=rev===0
+    ?await env.DB.prepare("INSERT OR IGNORE INTO docs(slug,rev,data,upd) VALUES(?,1,?,?)").bind(slug,raw,now).run()
+    :await env.DB.prepare("UPDATE docs SET rev=rev+1,data=?,upd=? WHERE slug=? AND rev=?").bind(raw,now,slug,rev).run();
+  if(!u.meta.changes){const doc=await leerDoc(env,slug);return json({error:"conflicto",rev:doc.rev,data:doc.data},409)}
+  return json({ok:true,rev:rev+1,fotos});
+}
+
+async function pedido(request,env,url){
+  if(request.method==="GET"){
     const slug=slugOf(url.searchParams.get("c"));
-    if(!REG[slug]) return json({error:"Colmado no encontrado."},404);
-    const doc=await env.TIENDAS.get("t:"+slug,"json");
-    const pub={};if(doc)PUBLIC_KEYS.forEach(k=>{if(doc[k]!==undefined)pub[k]=doc[k]});
-    return json({exists:!!doc,reg:{name:REG[slug].name,barrio:REG[slug].barrio,wa:REG[slug].wa||""},data:doc?pub:null});
+    const r=await env.DB.prepare("SELECT * FROM pedidos WHERE slug=? AND k=?").bind(slug,str(url.searchParams.get("k"),60)).first();
+    if(!r)return json({error:"Pedido no encontrado."},404);
+    const o=verPedido(r);
+    return json({estado:o.estado,mode:o.mode,total:o.total,t:o.t,dn:o.dn||"",motivo:o.motivo||"",h:o.h||{}});
   }
-  if(url.pathname==="/api/panel" && request.method==="POST"){
-    const body=await request.json().catch(()=>({}));
-    const slug=slugOf(body.c);
-    const ip=request.headers.get("cf-connecting-ip")||"x",lk="lock:"+slug+":"+ip;
-    const fails=+(await env.TIENDAS.get(lk))||0;
-    if(fails>=8) return json({error:"Demasiados intentos. Espera 15 minutos y prueba otra vez."},429);
-    if(!(await checkPin(slug,body.pin))){await env.TIENDAS.put(lk,String(fails+1),{expirationTtl:900});return json({error:"PIN incorrecto."},401)}
-    if(body.pedidos){
-      const ls=await env.TIENDAS.list({prefix:"o:"+slug+":",limit:200});
-      const keys=ls.keys.map(k=>k.name).sort().reverse().slice(0,40);
-      const out=[];for(const k of keys){const v=await env.TIENDAS.get(k,"json");if(v)out.push({...v,k})}
-      return json({ok:true,pedidos:out});
-    }
-    if(body.estado&&typeof body.k==="string"&&body.k.startsWith("o:"+slug+":")){
-      const v=await env.TIENDAS.get(body.k,"json");if(!v)return json({error:"Pedido no encontrado."},404);
-      v.estado=String(body.estado).slice(0,12);await env.TIENDAS.put(body.k,JSON.stringify(v),{expirationTtl:ORDER_TTL});
-      return json({ok:true});
-    }
-    if(body.data===undefined){const doc=await env.TIENDAS.get("t:"+slug,"json");return json({ok:true,data:doc})}
-    const raw=JSON.stringify(body.data||{});
-    if(raw.length>8_000_000) throw new Error("Demasiadas fotos: borra algunas e intenta otra vez.");
-    const data=JSON.parse(raw);delete data.pin;
-    await env.TIENDAS.put("t:"+slug,JSON.stringify(data));
-    return json({ok:true});
-  }
-  if(url.pathname==="/api/pedido" && request.method==="POST"){
-    const body=await request.json().catch(()=>({}));
-    const slug=slugOf(body.c);
-    if(!REG[slug]) return json({error:"Colmado no encontrado."},404);
-    const str=(v,n)=>String(v==null?"":v).slice(0,n);
-    const items=(Array.isArray(body.items)?body.items:[]).slice(0,40).map(i=>({id:str(i.id,40),n:str(i.n,80),q:Math.max(1,Math.min(999,Math.round(+i.q)||1)),amt:Math.max(0,Math.min(100000,+i.amt||0)),tot:Math.max(0,Math.min(1e6,+i.tot||0))})).filter(i=>i.n);
-    if(!items.length) return json({error:"Pedido vacío."},400);
-    const o={t:new Date().toISOString(),name:str(body.name,60),mode:body.mode==="pick"?"pick":"del",when:str(body.when,40),addr:str(body.addr,160),note:str(body.note,200),total:Math.max(0,Math.min(1e7,+body.total||0)),items,estado:"nuevo"};
-    await env.TIENDAS.put("o:"+slug+":"+Date.now()+Math.random().toString(36).slice(2,6),JSON.stringify(o),{expirationTtl:ORDER_TTL});
-    return json({ok:true});
-  }
+  const body=await request.json().catch(()=>({}));
+  const slug=slugOf(body.c);
+  if(!known(slug))return json({error:"Colmado no encontrado."},404);
+  if(body.cancelar)return mover(env,slug,str(body.cancelar,60),"nuevo","cancelado");
+  const k=/^[a-z0-9]{20,32}$/.test(body.k||"")?body.k:crypto.randomUUID().replace(/-/g,"").slice(0,24);
+  if(await hit(env,"ped:"+ipOf(request),600)>12)return json({error:"Demasiados pedidos seguidos. Llama al colmado."},429);
+  const doc=await leerDoc(env,slug),D=doc&&doc.data,cat=new Map(((D&&D.products)||[]).map(p=>[p.id,p]));
+  const items=(Array.isArray(body.items)?body.items:[]).slice(0,60).map(i=>{
+    const p=cat.get(String(i.id)),q=Math.max(1,Math.min(999,Math.round(+i.q)||1)),peso=!!i.amt;
+    const amt=peso?num(i.amt,5000):0;
+    const u=peso?amt:p?(p.o&&p.o<p.p?p.o:p.p):num(i.tot,1e6)/q;
+    return{id:str(i.id,40),n:str(i.n,80),q,amt,tot:Math.round(u*q),...(p&&p.alc?{alc:true}:{})};
+  }).filter(i=>i.n);
+  if(!items.length)return json({error:"Pedido vacío."},400);
+  const mode=body.mode==="pick"?"pick":"del";
+  const fee=mode==="del"?num(D?D.fee:body.fee,5000):0;
+  const total=items.reduce((s,i)=>s+i.tot,0)+fee;
+  const lat=+body.lat,lng=+body.lng,geo=body.lat!=null&&body.lng!=null&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
+  const pay=body.pay==="transf"?"transf":"efectivo",cash=pay==="efectivo"?num(body.cash,100000):0;
+  const o={t:new Date().toISOString(),num:NUM(k),name:str(body.name,60),tel:str(body.tel,20).replace(/[^\d+ -]/g,""),mode,when:str(body.when,40),addr:str(body.addr,160),...(geo?{lat,lng}:{}),note:str(body.note,200),pay,cash:cash>=total?cash:0,fee,total,items,...(items.some(i=>i.alc)?{alc:true}:{})};
+  const now=Date.now();
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO pedidos(slug,k,t,estado,reg,data) VALUES(?,?,?,'nuevo',0,?)").bind(slug,k,now,JSON.stringify(o)),
+    env.DB.prepare("DELETE FROM pedidos WHERE t<?").bind(now-ORDER_DAYS*DAY),
+    env.DB.prepare("DELETE FROM limites WHERE exp<?").bind(now),
+  ]);
+  return json({ok:true,k,num:o.num,total});
+}
+
+// Espacio del delivery: entra con su link personal (token), sin PIN. Solo ve los pedidos a domicilio.
+async function delivery(request,env){
+  const body=await request.json().catch(()=>({}));
+  const slug=slugOf(body.c);
+  if(!known(slug))return json({error:"Colmado no encontrado."},404);
+  const lk="dlv:"+ipOf(request);
+  if(await tries(env,lk)>=20)return json({error:"Demasiados intentos. Espera un rato."},429);
+  const doc=await leerDoc(env,slug),D=doc&&doc.data;
+  const tk=String(body.tk||""),yo=tk.length>=20&&((D&&D.deliv)||[]).find(x=>x&&x.tk===tk);
+  if(!yo){await hit(env,lk,900);return json({error:"Este link ya no sirve. Pídele uno nuevo al colmado."},401)}
+  const k=str(body.k,60),mio=(o)=>o.did===yo.id;
+  if(body.accion==="tomar")return mover(env,slug,k,"aceptado","camino",{did:yo.id,dn:yo.n},false,o=>o.mode==="del");
+  if(body.accion==="soltar")return mover(env,slug,k,"camino","aceptado",{did:"",dn:""},false,mio);
+  if(body.accion==="entregado")return mover(env,slug,k,"camino","entregado",{pago:body.pago==="transf"?"transf":"efectivo"},false,mio);
+  if(body.accion==="devuelto")return mover(env,slug,k,"camino","devuelto",{motivo:str(body.motivo,80)},false,mio);
+  const rs=await env.DB.prepare("SELECT * FROM pedidos WHERE slug=? AND t>? AND estado IN ('aceptado','camino','entregado','devuelto') ORDER BY t").bind(slug,Date.now()-2*DAY).all();
+  const L=rs.results.map(verPedido).filter(o=>o.mode==="del"&&(o.estado==="aceptado"||mio(o)));
+  return json({ok:true,yo:{id:yo.id,n:yo.n},colmado:{name:D.name,wa:D.wa||"",address:D.address||""},pedidos:L.map(({reg,...o})=>o)});
+}
+
+async function tiendas(request, env, url){
+  if(!env.DB) throw new Error("Almacenamiento no disponible.");
+  const post=request.method==="POST";
+  if(url.pathname==="/api/tienda"&&!post)return tienda(request,env,url);
+  if(url.pathname==="/api/foto"&&!post)return foto(env,url);
+  if(url.pathname==="/api/pedido")return pedido(request,env,url);
+  if(url.pathname==="/api/panel"&&post)return panel(request,env);
+  if(url.pathname==="/api/delivery"&&post)return delivery(request,env);
   return json({error:"Ruta no encontrada."},404);
 }
-const ORDER_TTL=14*24*3600;
 
 // ---------- Vista previa del link (WhatsApp) y app instalable por colmado ----------
-async function colmadoName(env,slug){if(!REG[slug])return null;let doc=null;try{doc=env.TIENDAS&&await env.TIENDAS.get("t:"+slug,"json")}catch(e){}return{name:(doc&&doc.name)||REG[slug].name,barrio:(doc&&doc.barrio)||REG[slug].barrio}}
+async function colmadoName(env,slug){if(!known(slug))return null;let doc=null;try{const d=env.DB&&await leerDoc(env,slug);doc=d&&d.data}catch(e){}return{name:(doc&&doc.name)||REG[slug].name,barrio:(doc&&doc.barrio)||REG[slug].barrio}}
 async function pageWithPreview(request,env,url){
   const res=await env.ASSETS.fetch(request);
   if(res.status!==200||!(res.headers.get("content-type")||"").includes("text/html"))return res;
@@ -214,7 +364,7 @@ async function pageWithPreview(request,env,url){
 }
 async function manifestFor(env,url){
   const slug=slugOf(url.searchParams.get("c"));const info=slug?await colmadoName(env,slug):null;
-  const m={name:info?info.name:"Kolmado",short_name:info?info.name.replace(/^colmado\s+/i,"").slice(0,12):"Kolmado",start_url:info?"/colmado/?c="+slug+"#panel":"/",scope:"/",display:"standalone",background_color:"#fff8e6",theme_color:"#1747b8",lang:"es-DO",
+  const m={name:info?info.name:"Kolmado",short_name:info?info.name.replace(/^colmado\s+/i,"").slice(0,12):"Kolmado",start_url:info?"/colmado/?c="+slug+(url.searchParams.get("p")?"#panel":"#tienda"):"/",scope:"/",display:"standalone",background_color:"#fff8e6",theme_color:"#1747b8",lang:"es-DO",
     icons:[{src:"/icon-192.png",sizes:"192x192",type:"image/png"},{src:"/icon-512.png",sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
   return new Response(JSON.stringify(m),{headers:{"content-type":"application/manifest+json","cache-control":"no-store"}});
 }
@@ -224,7 +374,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/manifest.webmanifest" && url.searchParams.get("c")) return manifestFor(env, url);
     if (url.pathname === "/colmado/" || url.pathname === "/colmado/index.html") return pageWithPreview(request, env, url);
-    if (url.pathname === "/api/tienda" || url.pathname === "/api/panel" || url.pathname === "/api/pedido") {
+    if (["/api/tienda","/api/panel","/api/pedido","/api/delivery","/api/foto"].includes(url.pathname)) {
       try { return await tiendas(request, env, url); }
       catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 400); }
     }
@@ -232,6 +382,7 @@ export default {
       if (request.method !== "POST") return json({ error: "Usa POST." }, 405);
       if (!env.AI) return json({ error: "La IA no está conectada todavía." }, 503);
       try {
+        if (env.DB && await hit(env, "ia:" + ipOf(request), 3600) > 30) return json({ error: "Ya usaste mucho esta función. Prueba en una hora." }, 429);
         const body = await request.json();
         if (url.pathname === "/api/despensa") return json(await despensa(env, body));
         if (url.pathname === "/api/inventario") return json(await inventario(env, body));
@@ -240,6 +391,9 @@ export default {
         return json({ error: String((e && e.message) || e).slice(0, 200) }, 400);
       }
     }
+    // Link corto para el QR: kolmado.kapicua.company/victoria
+    const corto = url.pathname.replace(/^\/|\/$/g, "");
+    if (known(corto)) return Response.redirect(url.origin + "/colmado/?c=" + corto + "#tienda", 302);
     return env.ASSETS.fetch(request);
   },
 };
